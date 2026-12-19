@@ -47,7 +47,7 @@ export const BentoGridItem = ({
                 className
             )}
         >
-            <a href={url} target="_blank" rel="noopener noreferrer" className="h-full flex flex-col gap-4">
+            <a href={url} {...(url?.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="h-full flex flex-col gap-4">
                 {header}
                 <div className="group-hover/bento:translate-x-2 transition duration-200">
                     <div className="flex items-center gap-2 mb-2">

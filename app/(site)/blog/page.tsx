@@ -1,7 +1,8 @@
 import AnimatedGridBackground from '@/components/AnimatedGridBackground';
 import FadeIn from '@/components/FadeIn';
 import FlowingGradient from '@/components/FlowingGradient';
-import { getBlogs, getSiteContent } from '@/lib/data';
+import TagFilter from '@/components/TagFilter';
+import { blogHref, getBlogs, getSiteContent } from '@/lib/data';
 
 export default function BlogPage() {
     const blogs = getBlogs();
@@ -29,18 +30,18 @@ export default function BlogPage() {
                     </FadeIn>
 
                     {/* Bento Grid Layout */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {blogs.map((blog, index) => {
+                    <TagFilter
+                        className="grid grid-cols-1 md:grid-cols-3 gap-6"
+                        items={blogs.map((blog, index) => {
                             // First item spans full width, rest are normal
                             const spanClass = index === 0 ? 'md:col-span-3' : '';
 
-                            return (
-                                <div key={blog.id} className={spanClass}>
+                            return { key: blog.id, tag: blog.category, node: (
+                                <div className={spanClass}>
                                     <FadeIn direction="up" delay={index * 0.1}>
                                         <a
-                                            href={blog.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                            href={blogHref(blog)}
+                                            {...(blog.content ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
                                             className={`block h-full bg-gradient-to-br from-(color:--s-deep) via-(color:--s-card) to-(color:--s-deep) border border-[#6366F1]/20 rounded-xl hover:border-[#6366F1]/40 transition-colors group ${
                                                 index === 0 ? 'p-8 md:p-10' : 'p-6'
                                             }`}
@@ -89,9 +90,9 @@ export default function BlogPage() {
                                             </a>
                                         </FadeIn>
                                     </div>
-                            );
+                            ) };
                         })}
-                    </div>
+                    />
                 </div>
             </AnimatedGridBackground>
 

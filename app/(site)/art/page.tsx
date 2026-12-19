@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
+import TagFilter from '@/components/TagFilter';
 import { getArt, getPersonalInfo, getSiteContent } from '@/lib/data';
 
 export default function ArtPage() {
@@ -32,10 +33,13 @@ export default function ArtPage() {
                     </div>
 
                     {/* Art Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {artPieces.map((art) => (
+                    <TagFilter
+                        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                        items={artPieces.map((art) => ({
+                            key: art.id,
+                            tag: art.category,
+                            node: (
                             <div
-                                key={art.id}
                                 className="group relative overflow-hidden rounded-xl bg-(--s-card) border border-(color:--s-line)/15 hover:border-[#6366F1]/40 transition-all hover:shadow-2xl hover:shadow-[#6366F1]/10"
                             >
                                 {/* Art Image */}
@@ -61,8 +65,9 @@ export default function ArtPage() {
                                     {art.date && <div className="text-xs text-(--s-muted)">{art.date}</div>}
                                 </div>
                             </div>
-                        ))}
-                    </div>
+                            ),
+                        }))}
+                    />
                 </div>
             </main>
 

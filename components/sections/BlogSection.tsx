@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import type { Blog, SectionIntro, UiLabels } from '@/lib/data';
+import { blogHref, type Blog, type SectionIntro, type UiLabels } from '@/lib/data';
 import { BentoGrid, BentoGridItem } from '@/components/ui/bento-grid';
 import { BookOpen } from 'lucide-react';
 
@@ -60,7 +60,7 @@ export function BlogSection({ blogs, content, labels }: BlogSectionProps) {
               }
               icon={<BookOpen className="h-4 w-4 text-(--s-accent-2)" />}
               className={i === 2 || i === 3 || i === 6 ? "md:col-span-2" : ""}
-              url={blog.url}
+              url={blogHref(blog)}
               category={blog.category}
               date={blog.date}
             />

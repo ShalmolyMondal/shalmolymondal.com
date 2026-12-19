@@ -3,6 +3,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import type { PortfolioData } from '@/lib/data';
+import { parseMarkdownPost } from '@/lib/markdown';
 
 type PathSegment = string | number;
 type FieldType = 'text' | 'textarea' | 'number' | 'checkbox' | 'list' | 'select';
@@ -177,6 +178,20 @@ export default function AdmitPage() {
         const source = items[index];
         if (!source || typeof source !== 'object') return;
         addItem(path, { ...(source as Record<string, unknown>), id: makeId('copy') });
+    };
+
+    // The .md file is only read in the browser and converted to HTML; it is never uploaded or kept.
+    const importMarkdown = async (files: FileList | null) => {
+        const file = files?.[0];
+        if (!file) return;
+        try {
+            const post = parseMarkdownPost(await file.text(), file.name.replace(/\.md$/i, ''));
+            addItem(['blogs'], { ...blankBlog, ...post, id: makeId('post') });
+            setError('');
+            setStatus(`Imported "${post.title}" from ${file.name}. Check the category, then Save to publish it.`);
+        } catch (importError) {
+            setError(importError instanceof Error ? importError.message : 'Could not read the markdown file');
+        }
     };
 
     const login = async (event: FormEvent) => {
@@ -643,13 +658,30 @@ export default function AdmitPage() {
                         { key: 'date', label: 'Date' },
                     ], blankArt)}
 
+                    {activeTab === 'blogs' && (
+                        <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                            <h2 className="mb-1 text-lg font-semibold">Import a post from Markdown</h2>
+                            <p className="mb-4 text-sm text-slate-400">
+                                Pick a .md file. Title comes from the first # heading (or front matter title:), excerpt from the first paragraph.
+                                Optional front matter keys: title, category, excerpt, date, readTime, image, featured. The post gets its own page at /blog/&lt;id&gt;.
+                                Images must be https URLs or files already in /public.
+                            </p>
+                            <input
+                                type="file"
+                                accept=".md,.markdown,text/markdown"
+                                onChange={(event) => { void importMarkdown(event.target.files); event.target.value = ''; }}
+                                className="block text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-500 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-indigo-400"
+                            />
+                        </section>
+                    )}
+
                     {activeTab === 'blogs' && objectList('Article', ['blogs'], [
                         { key: 'title', label: 'Title' },
                         { key: 'category', label: 'Category' },
                         { key: 'excerpt', label: 'Excerpt', type: 'textarea' },
                         { key: 'date', label: 'Date' },
                         { key: 'readTime', label: 'Read time' },
-                        { key: 'url', label: 'URL' },
+                        { key: 'url', label: 'URL (external posts only)' },
                         { key: 'image', label: 'Image path' },
                         { key: 'featured', label: 'Featured', type: 'checkbox' },
                     ], blankBlog)}

@@ -87,6 +87,8 @@ export interface Blog {
     url: string;
     featured: boolean;
     image?: string;
+    /** HTML transpiled from an uploaded .md file; when set the post is hosted at /blog/[id]. */
+    content?: string;
 }
 
 export interface Publication {
@@ -471,6 +473,11 @@ export function getArt(): Art[] {
 
 export function getBlogs(): Blog[] {
     return getPortfolioData().blogs;
+}
+
+/** Hosted posts link to their own page; others open their external URL. */
+export function blogHref(blog: Blog): string {
+    return blog.content ? `/blog/${encodeURIComponent(blog.id)}` : blog.url;
 }
 
 export function getFeaturedBlogs(): Blog[] {
