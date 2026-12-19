@@ -6,8 +6,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
  * Hover pop-out ported from Hoichoi web (PopupPortal.tsx + popup-position.ts):
  * hovering a fully visible card opens an enlarged copy of it, position:fixed on
  * document.body. It is (card width + 120px) x 1.05 wide, sits 56px above the card,
- * is clamped to the viewport, and grows from the card's own size (scale + fade,
- * 150ms ease-out after an 800ms hover-intent delay). At either grid edge it pins
+ * is clamped to the viewport. Unlike Hoichoi (800ms delay + fade) it opens instantly
+ * and grows straight out of the card (FLIP translate+scale, 220ms), shrinking back on leave. At either grid edge it pins
  * to the card edge and grows inwards. Desktop pointers only (>1000px), as on Hoichoi.
  */
 
@@ -29,8 +29,10 @@ export function popoutGeometry(card: DOMRect, viewportWidth: number, viewportHei
     return { left, top, width, origin: pinLeft ? 'left' : pinRight ? 'right' : 'center' };
 }
 
-function fullyVisible(el: HTMLElement) {
-    const r = el.getBoundingClientRect();
+// Only the artwork (`data-popout-media`) has to be on screen; a description cut
+// off below the fold still opens, the pop-out is clamped into the viewport.
+function fullyVisible(card: HTMLElement) {
+    const r = (card.querySelector<HTMLElement>('[data-popout-media]') ?? card).getBoundingClientRect();
     return r.top >= 0 && r.bottom <= window.innerHeight;
 }
 
@@ -51,14 +53,24 @@ export default function HoverPopout({ children, className }: { children: ReactNo
         let popup: HTMLElement | null = null;
         let dismissed: HTMLElement | null = null;
 
-        const close = () => {
-            popup?.remove();
+        const motionOk = () => !reducedMotion.matches && typeof HTMLElement.prototype.animate === 'function';
+        const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+
+        // animated: shrink the pop-out back onto its card, then remove it.
+        const close = (animated = false) => {
+            const el = popup;
             popup = null;
             anchor = null;
+            if (!el) return;
+            if (!animated || !motionOk() || !el.dataset.from) return el.remove();
+            el.style.pointerEvents = 'none';
+            el.getAnimations().forEach((a) => a.cancel());
+            el.animate([{ transform: 'none' }, { transform: el.dataset.from }], { duration: 160, easing: EASE, fill: 'forwards' })
+                .finished.then(() => el.remove(), () => el.remove());
         };
 
         const open = (card: HTMLElement) => {
-            close();
+            close(true);
             anchor = card;
             const cardRect = card.getBoundingClientRect();
             const rail = root.getBoundingClientRect();
@@ -78,24 +90,22 @@ export default function HoverPopout({ children, className }: { children: ReactNo
                 overflowY: 'auto',
                 zIndex: '50',
                 margin: '0',
-                willChange: 'transform, opacity',
+                transformOrigin: '0 0',
+                willChange: 'transform',
             });
             document.body.appendChild(el);
             popup = el;
 
-            // Re-clamp with the laid-out height (offsetHeight ignores the entrance scale).
+            // Re-clamp with the laid-out height (offsetHeight ignores transforms).
             const g = popoutGeometry(cardRect, viewportWidth, window.innerHeight, el.offsetHeight, rail.left, rail.right);
             el.style.top = `${g.top}px`;
-            el.style.transformOrigin = `${g.origin} center`;
 
-            if (typeof el.animate === 'function' && !reducedMotion.matches) {
-                el.animate(
-                    [
-                        { opacity: 0, transform: `scale(${cardRect.width / Math.max(g.width, 1)})` },
-                        { opacity: 1, transform: 'scale(1)' },
-                    ],
-                    { duration: 150, delay: 800, fill: 'both', easing: 'ease-out' },
-                );
+            // FLIP: start exactly on top of the card, then grow into place, so the
+            // card itself appears to lift out with no fade, jump or wait.
+            const scale = cardRect.width / Math.max(g.width, 1);
+            el.dataset.from = `translate(${cardRect.left - g.left}px, ${cardRect.top - g.top}px) scale(${scale})`;
+            if (motionOk()) {
+                el.animate([{ transform: el.dataset.from }, { transform: 'none' }], { duration: 220, easing: EASE });
             }
         };
 
@@ -111,15 +121,15 @@ export default function HoverPopout({ children, className }: { children: ReactNo
             if (dismissed && !inside(dismissed.getBoundingClientRect(), e)) dismissed = null;
             if (!anchor || !popup) return;
             if (inside(popup.getBoundingClientRect(), e) || inside(anchor.getBoundingClientRect(), e)) return;
-            close();
+            close(true);
         };
-        const onLeaveWindow = (e: PointerEvent) => { if (e.relatedTarget === null) close(); };
+        const onLeaveWindow = (e: PointerEvent) => { if (e.relatedTarget === null) close(true); };
         // Removing the pop-out re-fires pointerover on the card beneath it; keep an
         // Escape-dismissed card closed until the pointer actually leaves it.
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || !anchor) return;
             dismissed = anchor;
-            close();
+            close(true);
         };
         const onScroll = (e: Event) => { if (!(e.target instanceof Node && popup?.contains(e.target))) close(); };
         const onBreakpoint = () => { if (!desktop.matches) close(); };
@@ -129,7 +139,8 @@ export default function HoverPopout({ children, className }: { children: ReactNo
         document.addEventListener('pointerout', onLeaveWindow, { passive: true });
         window.addEventListener('keydown', onKey);
         window.addEventListener('scroll', onScroll, { passive: true, capture: true });
-        window.addEventListener('blur', close);
+        const closeNow = () => close();
+        window.addEventListener('blur', closeNow);
         desktop.addEventListener('change', onBreakpoint);
         return () => {
             close();
@@ -138,7 +149,7 @@ export default function HoverPopout({ children, className }: { children: ReactNo
             document.removeEventListener('pointerout', onLeaveWindow);
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('scroll', onScroll, { capture: true });
-            window.removeEventListener('blur', close);
+            window.removeEventListener('blur', closeNow);
             desktop.removeEventListener('change', onBreakpoint);
         };
     }, []);

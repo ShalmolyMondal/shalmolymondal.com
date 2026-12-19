@@ -43,10 +43,10 @@ export default function ArtPage() {
                             node: (
                             <div
                                 data-popout
-                                className="group relative overflow-hidden rounded-xl bg-(--s-card) border border-(color:--s-line)/15 hover:border-[#6366F1]/40 transition-all hover:shadow-2xl hover:shadow-[#6366F1]/10"
+                                className="cursor-pointer group relative overflow-hidden rounded-xl bg-(--s-card) border border-(color:--s-line)/15 hover:border-[#6366F1]/40 transition-all hover:shadow-2xl hover:shadow-[#6366F1]/10"
                             >
                                 {/* Art Image */}
-                                <div className="aspect-square bg-gradient-to-br from-[#6366F1]/20 via-(color:--s-accent-2)/15 to-[#4F46E5]/20 flex items-center justify-center relative overflow-hidden">
+                                <div data-popout-media className="aspect-square bg-gradient-to-br from-[#6366F1]/20 via-(color:--s-accent-2)/15 to-[#4F46E5]/20 flex items-center justify-center relative overflow-hidden">
                                     <Image
                                         src={art.image}
                                         alt={art.title}
